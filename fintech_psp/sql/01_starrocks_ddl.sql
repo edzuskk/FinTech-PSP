@@ -110,7 +110,7 @@ DISTRIBUTED BY HASH (arn) BUCKETS 8
 PROPERTIES ("replication_num" = "1");
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS mv_merchant_daily_clearing
-REFRESH ASYNC EVERY (INTERVAL 60 SECOND)
+REFRESH ASYNC EVERY (INTERVAL 30 SECOND)
 PROPERTIES (
     "replication_num" = "1",
     "mv_rewrite_staleness_second" = "60"
