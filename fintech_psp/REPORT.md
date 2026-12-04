@@ -87,14 +87,16 @@ Norādītie Job ID un stāvokļi atspoguļo pēdējo fiksēto pārbaudi. Tie nav
 
 Lai novērtētu datu pārneses korektumu, PostgreSQL un StarRocks tika salīdzināts ierakstu skaits un izvēlēto skaitlisko kolonnu kontrolsummas.
 
-| Tabula | Ierakstu skaits | Kontrolsumma |
-|---|---:|---:|
-| `merchants` | 200 | 4.0563 |
-| `payments` | 500 200 | 301330531.74 |
-| `gw_transactions` | 575 269 | 650338 |
-| `mc_visa_settlement_files` | 210 | 256260659.37 |
-| `mc_visa_settlement_lines` | 425 147 | 256260659.37 |
-| `detailed_payment_settlements` | 425 185 | 249924882.9106 |
+| Tabula | PostgreSQL rindas | StarRocks rindas | PostgreSQL kontrolsumma | StarRocks kontrolsumma |
+|---|---:|---:|---:|---:|
+| `merchants` | jāiegūst | jāiegūst | jāiegūst | jāiegūst |
+| `payments` | jāiegūst | jāiegūst | jāiegūst | jāiegūst |
+| `gw_transactions` | jāiegūst | jāiegūst | jāiegūst | jāiegūst |
+| `mc_visa_settlement_files` | jāiegūst | jāiegūst | jāiegūst | jāiegūst |
+| `mc_visa_settlement_lines` | jāiegūst | jāiegūst | jāiegūst | jāiegūst |
+| `detailed_payment_settlements` | jāiegūst | jāiegūst | jāiegūst | jāiegūst |
+
+Iepriekš fiksētās kontrolsummas (200 merchants, 500 200 payments, 575 269 gateway transakcijas, 210 faili, 425 147 settlement rindas un 425 185 detalizētie norēķini) nav pietiekams pierādījums abu datubāzu savstarpējai sakritībai, jo atskaitē nav saglabāti atsevišķi PostgreSQL un StarRocks rezultāti. Šīs vērtības netiek pasniegtas kā pabeigta piecu ģeneratora ciklu salīdzināšana.
 
 Kontrolsummu aprēķinos izmantotās kolonnas:
 
@@ -107,25 +109,23 @@ Kontrolsummu aprēķinos izmantotās kolonnas:
 | `mc_visa_settlement_lines` | `settlement_amount` |
 | `detailed_payment_settlements` | `net_merchant_amount` |
 
-Visās sešās tabulās PostgreSQL un StarRocks sakrita gan ierakstu skaits, gan izvēlēto kolonnu summas.
-
-Šī pārbaude apstiprina datu atbilstību agregētā līmenī, taču tā nav pilna visu kolonnu un katras atsevišķās rindas salīdzināšana.
+Salīdzinājums būs pabeigts tikai pēc vismaz pieciem ģeneratora cikliem, kad tabulā būs ievadītas atsevišķas PostgreSQL un StarRocks vērtības. Kamēr šie rezultāti nav iegūti, datu apjoma un kontrolsummu pilnīga sakritība netiek apgalvota.
 
 ## 7. JOIN izpildes stratēģiju analīze
 
-StarRocks tika analizētas trīs JOIN izpildes stratēģijas, izmantojot `EXPLAIN ANALYZE`.
+SQL failā ir sagatavoti trīs JOIN vaicājumi šo izpildes stratēģiju analīzei, izmantojot `EXPLAIN ANALYZE`. Konkrēto operatoru izmantošana jāapstiprina ar pilnu plānu izvadi.
 
 **COLOCATE JOIN**
 
-Šī stratēģija tika novērota, savienojot `payments`, `gw_transactions` un `detailed_payment_settlements` tabulas. Tā izmanto datu izvietojumu, lai samazinātu nepieciešamību pārsūtīt datus starp mezgliem.
+COLOCATE stratēģija tiek pārbaudīta, savienojot `payments`, `gw_transactions` un `detailed_payment_settlements` tabulas. Tā izmanto datu izvietojumu, lai samazinātu nepieciešamību pārsūtīt datus starp mezgliem.
 
 **BROADCAST JOIN**
 
-Šī stratēģija tika novērota, savienojot lielākās datu plūsmas ar mazākām tabulām `merchants` un `mc_visa_settlement_files`. Mazākās tabulas dati tika izplatīti vaicājuma izpildes mezgliem.
+BROADCAST stratēģija tiek pārbaudīta, savienojot lielākās datu plūsmas ar mazākām tabulām `merchants` un `mc_visa_settlement_files`. Mazākās tabulas dati tika izplatīti vaicājuma izpildes mezgliem.
 
 **PARTITIONED JOIN / SHUFFLE**
 
-Šī stratēģija tika novērota, savienojot `gw_transactions` un `mc_visa_settlement_lines` pēc `arn`. Izpildes plānā tika izmantoti `EXCHANGE` operatori datu pārdalei pirms savienojuma veikšanas.
+PARTITIONED JOIN / SHUFFLE stratēģija tiek pārbaudīta, savienojot `gw_transactions` un `mc_visa_settlement_lines` pēc `arn`. Datu pārdales operatora veids jāapstiprina ar faktiskā izpildes plāna izvadi.
 
 ### 7.1. EXPLAIN ANALYZE rezultāti
 
@@ -135,7 +135,13 @@ StarRocks tika analizētas trīs JOIN izpildes stratēģijas, izmantojot `EXPLAI
 | COLOCATE + BROADCAST JOIN | `01a23c59-79c4-7048-ad35-dc0547a18b80` | 19.718 s | 33 |
 | PARTITIONED JOIN / SHUFFLE | `01a23c5b-76c8-7dfd-994f-21ab6904ad0e` | 11.956 s | 2 |
 
-Iegūtie izpildes plāni demonstrē, kā StarRocks izvēlas dažādas datu savienošanas stratēģijas atkarībā no tabulu izvietojuma un vaicājuma struktūras.
+Izpildes laiki un Query ID ir iepriekš fiksētie vaicājumu rezultāti. Lai pamatotu katru stratēģiju, nepieciešams pievienot faktiskās `EXPLAIN ANALYZE` izvades operatoru rindas.
+
+| Vaicājuma veids | Nepieciešamā plāna rinda |
+|---|---|
+| COLOCATE JOIN | `HASH_JOIN [COLOCATE]` — jāievieto faktiskā izvade |
+| BROADCAST JOIN | `EXCHANGE [BROADCAST]` — jāievieto faktiskā izvade |
+| PARTITIONED JOIN / SHUFFLE | `EXCHANGE [SHUFFLE]` vai `HASH_PARTITIONED` — jāievieto faktiskā izvade |
 
 Norādītie izpildes laiki attiecas uz konkrētajām vaicājumu izpildes reizēm un var mainīties atkarībā no datu apjoma un sistēmas noslodzes.
 
@@ -145,7 +151,7 @@ Projektā izveidots materializētais skats `mv_merchant_daily_clearing`, kas par
 
 Skata grupēšanas dimensijas:
 
-- datums (`clearing_day`);
+- datums (`payment_day`), kas tiek iegūts no `payments.created_at`;
 - tirgotāja identifikators un nosaukums (`merchant_id`, `merchant_name`);
 - valūta (`currency`);
 - karšu shēma (`card_scheme`);
@@ -153,14 +159,14 @@ Skata grupēšanas dimensijas:
 
 Skatā tiek aprēķināti šādi rādītāji:
 
-- `settlement_count` — norēķinu ierakstu skaits;
+- `transaction_count` — maksājumu ierakstu skaits;
 - `gross_amount` — bruto summa;
 - `interchange_fee` — interchange komisija;
 - `scheme_fee` — karšu shēmas komisija;
 - `psp_fee` — PSP komisija;
 - `net_merchant_amount` — tirgotājam izmaksājamā neto summa.
 
-Materializētā skata atsvaidzināšana konfigurēta ik pēc 60 sekundēm. Parametra `mv_rewrite_staleness_second` vērtība ir `60`.
+StarRocks DDL failā materializētā skata atsvaidzināšana iestatīta uz 30 sekundēm. Parametra `mv_rewrite_staleness_second` vērtība ir `60`. Izpildvidē šis intervāls jāapstiprina pēc skata izveides vai atjaunošanas.
 
 ### 8.1. Materializētā skata izmantošanas pārbaude
 
@@ -175,7 +181,7 @@ MaterializedView: true
 
 Tas apliecina, ka konkrētajam pārbaudītajam vaicājumam StarRocks izmantoja materializēto skatu, nevis veica visu sākotnējo tabulu agregēšanu no jauna.
 
-Jāņem vērā, ka veiksmīgajā pārbaudē izmantotais vaicājums nesaturēja papildu `CAPTURED` statusa filtrus, jo šie filtri nav iekļauti materializētā skata definīcijā.
+Materializētā skata definīcijā ir iekļauti abi statusa nosacījumi: `g.gw_status = 'CAPTURED'` un `p.status = 'CAPTURED'`. Vaicājuma salīdzinājumam ar skatu jāievēro šie paši filtri.
 
 ## 9. Datu konsekvences pārbaudes
 
@@ -184,11 +190,11 @@ Lai pārbaudītu datu savstarpējo atbilstību un norēķinu datu korektumu, tik
 | Nr. | Pārbaude | Rezultāts |
 |---:|---|---|
 | 1 | `gw_transactions.raw_response` JSON satura esamība un `bin_country` lauka pieejamība | 575 269 ieraksti; 0 NULL payload un 0 trūkstošu `bin_country` lauku |
-| 2 | Settlement failu un settlement rindu summu salīdzinājums | 0 ierakstu skaita un bruto summas neatbilstību; komisiju summas sakrīt pēc noapaļošanas līdz 2 zīmēm |
+| 2 | Settlement failu un settlement rindu summu salīdzinājums | Jāapstiprina precīzas komisiju summu starpības (`diff_ic` un `diff_sf`); noapaļota sakritība nav pietiekama |
 | 3 | `CAPTURED` maksājumu un detalizēto settlement ierakstu atbilstība | 0 trūkstošu vai neatbilstošu ierakstu |
 | 4 | ARN un settlement failu saišu korektums | 0 bojātu saišu |
 | 5 | Settlement summu matemātiskā pārbaude | 0 neatbilstošu ierakstu |
-| 6 | PostgreSQL un StarRocks datu salīdzinājums | 0 neatbilstību ierakstu skaitā un izvēlēto kolonnu summās visās sešās tabulās |
+| 6 | Jauna maksājuma dzīves cikla un PostgreSQL/StarRocks sinhronizācijas pārbaude | Jāiegūst četru statusu laiki abās sistēmās un vismaz piecu ģeneratora ciklu kontrolsummas |
 
 ### 9.1. JSON datu pārbaude
 
@@ -200,9 +206,7 @@ Pārbaudītajos 575 269 ierakstos netika konstatētas NULL vērtības vai trūks
 
 Tika salīdzināts katra settlement faila ierakstu skaits un finanšu kopsummas ar attiecīgajām `mc_visa_settlement_lines` rindām.
 
-Ierakstu skaita un bruto summas neatbilstības netika konstatētas. Interchange un scheme komisiju summas sakrita pēc noapaļošanas līdz divām zīmēm aiz komata.
-
-Nelielās sākotnējās starpības radās atšķirīgas decimālās precizitātes dēļ: failu kopsummas tika salīdzinātas ar precīzākām rindu līmeņa vērtībām.
+SQL pārbaude salīdzina `diff_cnt`, `diff_gross`, `diff_ic` un `diff_sf` ar precīzu nulli. Komisiju starpību noapaļošana līdz divām zīmēm nav pieņemšanas kritērijs. Šeit jāievieto pilna vaicājuma izvade, kurā nav neviena faila ar nenulles `diff_ic` vai `diff_sf`. Ja starpības saglabājas, jālabo datu ģenerēšanas vai ielādes precizitāte, nevis jāmaina pārbaude, lai tā ignorētu starpības.
 
 ### 9.3. Maksājumu un norēķinu ierakstu atbilstība
 
@@ -230,11 +234,20 @@ gross_amount
 
 Pārbaudes rezultātā netika konstatēti ieraksti, kuros aprēķinātā neto summa atšķirtos no datubāzē saglabātās vērtības.
 
-### 9.6. PostgreSQL un StarRocks salīdzinājums
+### 9.6. Maksājuma dzīves cikla laika pārbaude
 
-Noslēdzošajā datu konsekvences pārbaudē tika salīdzināts ierakstu skaits un izvēlēto skaitlisko kolonnu summas abās datubāzēs.
+Pārbaudei jāizmanto jauns `payment_id`, kas ģenerēts pēc testa sākuma. Katram statusam jāsaglabā PostgreSQL un StarRocks novērotais `updated_at` laiks un aizture sekundēs. Atskaitē jāievieto faktiskie rezultāti; tos nedrīkst aizstāt ar iepriekšējā maksājuma laikiem.
 
-Visās sešās tabulās iegūtie rezultāti sakrita. Šī pārbaude papildina iepriekšējās mērķētās pārbaudes, taču neaizstāj pilnu visu kolonnu salīdzināšanu pa rindām.
+| Posms | Maksājuma / izmaksas statuss | PostgreSQL laiks | StarRocks laiks | Aizture, s |
+|---|---|---|---|---:|
+| 1 | `AUTHORIZED` | jāiegūst | jāiegūst | jāaprēķina |
+| 2 | `CAPTURED` / `PENDING_CLEARING` | jāiegūst | jāiegūst | jāaprēķina |
+| 3 | `READY_FOR_PAYOUT` | jāiegūst | jāiegūst | jāaprēķina |
+| 4 | `PAID_OUT` | jāiegūst | jāiegūst | jāaprēķina |
+
+### 9.7. PostgreSQL un StarRocks salīdzinājums
+
+Šī pārbaude jāveic pēc vismaz pieciem ģeneratora cikliem. Katras no sešām tabulām ierakstu skaits un kontrolsumma jāfiksē atsevišķi PostgreSQL un StarRocks pusē, pēc tam jāsalīdzina rezultāti. Šajā atskaites versijā abu sistēmu pāru rezultāti nav pievienoti, tāpēc pārbaude vēl nav uzskatāma par pabeigtu.
 
 ## 10. Projekta SQL faili
 
@@ -267,4 +280,4 @@ Projekta ietvaros tika izveidota PostgreSQL CDC datu plūsma uz StarRocks, izman
 
 Tika salīdzināts datu apjoms un kontrolsummas sešās tabulās, analizētas COLOCATE, BROADCAST un PARTITIONED JOIN izpildes stratēģijas, kā arī pārbaudīta materializētā skata izmantošana vaicājuma izpildes plānā.
 
-Veiktās sešas datu konsekvences pārbaudes neuzrādīja neatbilstības atbilstoši katras pārbaudes definētajiem nosacījumiem. Kopumā izveidotais risinājums demonstrē PostgreSQL datu izmaiņu pārraidi uz analītisko datu glabāšanas sistēmu un StarRocks iespējas darbā ar norēķinu datu analītiku.
+Daļai datu konsekvences pārbaužu ir fiksēti rezultāti, tostarp JSON datu, maksājumu un norēķinu saišu un matemātisko summu pārbaudes. Tomēr precīza settlement komisiju summu sakritība, četru posmu dzīves cikla laiki, piecu ģeneratora ciklu PostgreSQL/StarRocks kontrolsummas un JOIN operatoru izvades šajā atskaites versijā vēl nav pilnībā dokumentētas. Tāpēc šos punktus nevar uzskatīt par pabeigtiem. Kopumā izveidotais risinājums demonstrē PostgreSQL datu izmaiņu pārraidi uz analītisko datu glabāšanas sistēmu un StarRocks iespējas darbā ar norēķinu datu analītiku.
