@@ -135,7 +135,13 @@ StarRocks tika analizētas trīs JOIN izpildes stratēģijas, izmantojot `EXPLAI
 | COLOCATE + BROADCAST JOIN | `01a23c59-79c4-7048-ad35-dc0547a18b80` | 19.718 s | 33 |
 | PARTITIONED JOIN / SHUFFLE | `01a23c5b-76c8-7dfd-994f-21ab6904ad0e` | 11.956 s | 2 |
 
-Izpildes laiki un Query ID ir iepriekš fiksētie vaicājumu rezultāti. Šajā atskaites versijā nav pievienotas pašas plānu operatoru rindas, tāpēc konkrēto `COLOCATE`, `BROADCAST` un `SHUFFLE` operatoru esamība jāpamato ar `EXPLAIN ANALYZE` izvadi.
+Izpildes laiki un Query ID ir iepriekš fiksētie vaicājumu rezultāti. Lai pamatotu katru stratēģiju, nepieciešams pievienot faktiskās `EXPLAIN ANALYZE` izvades operatoru rindas.
+
+| Vaicājuma veids | Nepieciešamā plāna rinda |
+|---|---|
+| COLOCATE JOIN | `HASH_JOIN [COLOCATE]` — jāievieto faktiskā izvade |
+| BROADCAST JOIN | `EXCHANGE [BROADCAST]` — jāievieto faktiskā izvade |
+| PARTITIONED JOIN / SHUFFLE | `EXCHANGE [SHUFFLE]` vai `HASH_PARTITIONED` — jāievieto faktiskā izvade |
 
 Norādītie izpildes laiki attiecas uz konkrētajām vaicājumu izpildes reizēm un var mainīties atkarībā no datu apjoma un sistēmas noslodzes.
 
