@@ -113,19 +113,19 @@ Salīdzinājums būs pabeigts tikai pēc vismaz pieciem ģeneratora cikliem, kad
 
 ## 7. JOIN izpildes stratēģiju analīze
 
-StarRocks tika analizētas trīs JOIN izpildes stratēģijas, izmantojot `EXPLAIN ANALYZE`.
+SQL failā ir sagatavoti trīs JOIN vaicājumi šo izpildes stratēģiju analīzei, izmantojot `EXPLAIN ANALYZE`. Konkrēto operatoru izmantošana jāapstiprina ar pilnu plānu izvadi.
 
 **COLOCATE JOIN**
 
-Šī stratēģija tika novērota, savienojot `payments`, `gw_transactions` un `detailed_payment_settlements` tabulas. Tā izmanto datu izvietojumu, lai samazinātu nepieciešamību pārsūtīt datus starp mezgliem.
+COLOCATE stratēģija tiek pārbaudīta, savienojot `payments`, `gw_transactions` un `detailed_payment_settlements` tabulas. Tā izmanto datu izvietojumu, lai samazinātu nepieciešamību pārsūtīt datus starp mezgliem.
 
 **BROADCAST JOIN**
 
-Šī stratēģija tika novērota, savienojot lielākās datu plūsmas ar mazākām tabulām `merchants` un `mc_visa_settlement_files`. Mazākās tabulas dati tika izplatīti vaicājuma izpildes mezgliem.
+BROADCAST stratēģija tiek pārbaudīta, savienojot lielākās datu plūsmas ar mazākām tabulām `merchants` un `mc_visa_settlement_files`. Mazākās tabulas dati tika izplatīti vaicājuma izpildes mezgliem.
 
 **PARTITIONED JOIN / SHUFFLE**
 
-Šī stratēģija tika novērota, savienojot `gw_transactions` un `mc_visa_settlement_lines` pēc `arn`. Izpildes plānā tika izmantoti `EXCHANGE` operatori datu pārdalei pirms savienojuma veikšanas.
+PARTITIONED JOIN / SHUFFLE stratēģija tiek pārbaudīta, savienojot `gw_transactions` un `mc_visa_settlement_lines` pēc `arn`. Datu pārdales operatora veids jāapstiprina ar faktiskā izpildes plāna izvadi.
 
 ### 7.1. EXPLAIN ANALYZE rezultāti
 
@@ -166,7 +166,7 @@ Skatā tiek aprēķināti šādi rādītāji:
 - `psp_fee` — PSP komisija;
 - `net_merchant_amount` — tirgotājam izmaksājamā neto summa.
 
-Materializētā skata atsvaidzināšana konfigurēta ik pēc 30 sekundēm. Parametra `mv_rewrite_staleness_second` vērtība ir `60`.
+StarRocks DDL failā materializētā skata atsvaidzināšana iestatīta uz 30 sekundēm. Parametra `mv_rewrite_staleness_second` vērtība ir `60`. Izpildvidē šis intervāls jāapstiprina pēc skata izveides vai atjaunošanas.
 
 ### 8.1. Materializētā skata izmantošanas pārbaude
 
@@ -280,4 +280,4 @@ Projekta ietvaros tika izveidota PostgreSQL CDC datu plūsma uz StarRocks, izman
 
 Tika salīdzināts datu apjoms un kontrolsummas sešās tabulās, analizētas COLOCATE, BROADCAST un PARTITIONED JOIN izpildes stratēģijas, kā arī pārbaudīta materializētā skata izmantošana vaicājuma izpildes plānā.
 
-Veiktās sešas datu konsekvences pārbaudes neuzrādīja neatbilstības atbilstoši katras pārbaudes definētajiem nosacījumiem. Kopumā izveidotais risinājums demonstrē PostgreSQL datu izmaiņu pārraidi uz analītisko datu glabāšanas sistēmu un StarRocks iespējas darbā ar norēķinu datu analītiku.
+Daļai datu konsekvences pārbaužu ir fiksēti rezultāti, tostarp JSON datu, maksājumu un norēķinu saišu un matemātisko summu pārbaudes. Tomēr precīza settlement komisiju summu sakritība, četru posmu dzīves cikla laiki, piecu ģeneratora ciklu PostgreSQL/StarRocks kontrolsummas un JOIN operatoru izvades šajā atskaites versijā vēl nav pilnībā dokumentētas. Tāpēc šos punktus nevar uzskatīt par pabeigtiem. Kopumā izveidotais risinājums demonstrē PostgreSQL datu izmaiņu pārraidi uz analītisko datu glabāšanas sistēmu un StarRocks iespējas darbā ar norēķinu datu analītiku.
