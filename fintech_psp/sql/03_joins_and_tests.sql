@@ -80,18 +80,9 @@ GROUP BY
     g.card_scheme,
     d.payout_status;
 
-SELECT 'merchants' AS tbl, COUNT(*) AS cnt, SUM(psp_fee_percent) AS checksum FROM merchants
-UNION ALL
-SELECT 'payments', COUNT(*), SUM(amount) FROM payments
-UNION ALL
-SELECT 'gw_transactions', COUNT(*), SUM(attempt_no) FROM gw_transactions
-UNION ALL
-SELECT 'mc_visa_settlement_files', COUNT(*), SUM(total_gross_amount) FROM mc_visa_settlement_files
-UNION ALL
-SELECT 'mc_visa_settlement_lines', COUNT(*), SUM(settlement_amount) FROM mc_visa_settlement_lines
-UNION ALL
-SELECT 'detailed_payment_settlements', COUNT(*), SUM(net_merchant_amount) FROM detailed_payment_settlements;
-
+-- StarRocks kontrolsummas: izpildīt StarRocks savienojumā.
+-- PostgreSQL salīdzinājumam palaidiet to pašu SELECT atsevišķā PostgreSQL savienojumā
+-- (bez fintech_dwh. prefiksa) un saglabājiet abus rezultātus REPORT.md.
 SELECT 'merchants' AS tbl, COUNT(*) AS cnt, SUM(psp_fee_percent) AS checksum FROM fintech_dwh.merchants
 UNION ALL
 SELECT 'payments', COUNT(*), SUM(amount) FROM fintech_dwh.payments
