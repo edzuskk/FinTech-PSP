@@ -60,7 +60,7 @@ def build_gw_json(gw_tx_id: int, gw_status: str, card_scheme: str) -> str:
         f'"bin_country":"{random.choice(BIN_COUNTRIES)}",'
         f'"decline_code":{decline_json},'
         f'"risk_score":{random.randint(1, 85)},'
-        f'"iso8583_raw_hex":"LIVE_GW_{gw_tx_id}_{AUDIT_PADDING}"}}'
+        f'"iso8583_payload":"LIVE_GW_{gw_tx_id}_{AUDIT_PADDING}"}}'
     )
 
 
