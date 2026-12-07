@@ -157,7 +157,8 @@ SELECT
         )
     ) AS observed_latency_seconds
 FROM payments
-WHERE payment_id = 1500921;
+ORDER BY updated_at DESC
+LIMIT 1;
 
 
 -- 8. PostgreSQL loģiskās replikācijas publikācijas pārbaude.
