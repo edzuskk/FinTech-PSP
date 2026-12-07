@@ -44,7 +44,3 @@ Flink konteineru tīklā PostgreSQL un StarRocks adreses ir `timescaledb:5432` u
 ## Svarīga piezīme par rezultātiem
 
 PostgreSQL pēdējā saglabātā validācija ir no 2026-12-07. StarRocks pašreizējā instancē tika konstatētas nepieejamas replikas trim tabulām, tāpēc StarRocks un PostgreSQL datu paritāte vēl jāapstiprina pēc StarRocks atjaunošanas. Skatiet `REPORT.md`.
-
-## Drošība
-
-Nekad neiekļaujiet ZIP vai Git repozitorijā reālas paroles, `.env` failus, checkpoint datus vai citus piekļuves noslēpumus.
