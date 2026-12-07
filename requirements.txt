@@ -1,0 +1,50 @@
+# FinTech PSP — PostgreSQL CDC → Flink → StarRocks
+
+Šis repozitorijs satur FinTech maksājumu datu kopas ģenerēšanu, PostgreSQL CDC avota konfigurāciju, StarRocks mērķa shēmu un analītiskos vaicājumus.
+
+## Vide
+
+- PostgreSQL datubāze: `benchmark_db` (konteiners `timescaledb`)
+- Flink: `1.20.3`
+- Flink CDC: `3.5.0`
+- StarRocks: `4.1.7-b81ff9c`
+- StarRocks datubāze: `fintech_dwh`
+- StarRocks Connector: `1.2.16`
+
+## Faili
+
+- `01_pg_fintech_ddl.sql` — PostgreSQL shēma un publikācija `fintech_cdc_pub`.
+- `02_seed_fintech_pg.py` — sākotnējās datu kopas ģenerators.
+- `03_regular_loader_fintech_pg.py` — regulārais datu un maksājumu dzīves cikla ģenerators.
+- `sql/01_starrocks_ddl.sql` — sešu StarRocks tabulu un `mv_merchant_daily_clearing` definīcijas.
+- `sql/02_flink_cdc_pipeline.sql` — Flink CDC avoti, StarRocks sinki un `EXECUTE STATEMENT SET`.
+- `sql/03_joins_and_tests.sql` — JOIN piemēri un datu konsekvences pārbaudes.
+- `REPORT.md` — projekta apraksts, vēsturiskie mērījumi un pašreizējā validācijas statusa piezīmes.
+
+## PostgreSQL savienojuma iestatījumi Python skriptiem
+
+Skripti pēc noklusējuma izmanto `localhost:5432`, datubāzi `benchmark_db` un lietotāju `postgres`. Parole jānorāda vides mainīgajā `PG_PASSWORD`; tā nav saglabāta pirmkodā.
+
+PowerShell piemērs:
+
+```powershell
+$env:PG_HOST = "localhost"
+$env:PG_PORT = "5432"
+$env:PG_DB = "benchmark_db"
+$env:PG_USER = "postgres"
+$env:PG_PASSWORD = "<your-local-password>"
+```
+
+## Flink CDC paroles iestatīšana
+
+Failā `sql/02_flink_cdc_pipeline.sql` pirms palaišanas aizstājiet `__PG_PASSWORD__` ar lokālās PostgreSQL vides paroli. Neiekļaujiet aizpildītu failu publiskā repozitorijā.
+
+Flink konteineru tīklā PostgreSQL un StarRocks adreses ir `timescaledb:5432` un `starrocks:9030`; StarRocks Stream Load adrese ir `starrocks:8080`.
+
+## Svarīga piezīme par rezultātiem
+
+PostgreSQL pēdējā saglabātā validācija ir no 2026-12-07. StarRocks pašreizējā instancē tika konstatētas nepieejamas replikas trim tabulām, tāpēc StarRocks un PostgreSQL datu paritāte vēl jāapstiprina pēc StarRocks atjaunošanas. Skatiet `REPORT.md`.
+
+## Drošība
+
+Nekad neiekļaujiet ZIP vai Git repozitorijā reālas paroles, `.env` failus, checkpoint datus vai citus piekļuves noslēpumus.
