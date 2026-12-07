@@ -1,4 +1,9 @@
 -- ============================================================================
+-- BRĪDINĀJUMS: DESTRUKTĪVS SĀKOTNĒJĀS IZVEIDES SKRIPTS.
+-- Zemāk esošās DROP TABLE ... CASCADE komandas dzēš projekta tabulas un to atkarības.
+-- DROP PUBLICATION aizvieto esošo fintech_cdc_pub publikāciju.
+-- Palaist tikai tukšā vai apzināti pārveidojamā testa datubāzē.
+-- Pirms palaišanas saglabāt visus datus, kurus nepieciešams paturēt.
 -- FinTech PSP / Acquiring Avota Datubāzes Shēma (PostgreSQL)
 -- Priekšnosacījums: PostgreSQL konfigurācijā jābūt wal_level = logical
 -- Pārbaude: SHOW wal_level;
