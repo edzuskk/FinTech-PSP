@@ -230,15 +230,18 @@ WHERE p.status = 'CAPTURED'
 SELECT
     COUNT(*) AS broken_arn_links
 FROM detailed_payment_settlements d
-JOIN gw_transactions g
+LEFT JOIN gw_transactions g
     ON g.payment_id = d.payment_id
    AND g.gw_tx_id = d.gw_tx_id
 LEFT JOIN mc_visa_settlement_lines l
     ON l.line_id = d.settlement_line_id
 WHERE d.payout_status IN ('READY_FOR_PAYOUT', 'PAID_OUT')
   AND (
-      l.line_id IS NULL
+      g.gw_tx_id IS NULL
+      OR l.line_id IS NULL
+      OR g.arn IS NULL
       OR g.arn <> l.arn
+      OR d.settlement_file_id IS NULL
       OR d.settlement_file_id <> l.file_id
   );
 
@@ -315,7 +318,8 @@ SELECT
 FROM payments p
 LEFT JOIN detailed_payment_settlements d
     ON d.payment_id = p.payment_id
-WHERE p.payment_id = 1500921;
+ORDER BY p.updated_at DESC
+LIMIT 1;
 
 
 -- ============================================================================
@@ -329,4 +333,5 @@ SELECT
     NOW(3) AS db_observation_time,
     TIMESTAMPDIFF(SECOND, updated_at, NOW(3)) AS observed_latency_seconds
 FROM payments
-WHERE payment_id = 1500921;
+ORDER BY updated_at DESC
+LIMIT 1;
