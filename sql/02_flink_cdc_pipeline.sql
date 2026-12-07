@@ -1,6 +1,7 @@
 SET 'execution.runtime-mode' = 'streaming';
 SET 'parallelism.default' = '1';
 SET 'execution.checkpointing.interval' = '30s';
+SET 'execution.checkpointing.mode' = 'EXACTLY_ONCE';
 SET 'execution.checkpointing.storage' = 'filesystem';
 SET 'state.checkpoints.dir' = 'file:///data/binance/fintech-checkpoints';
 SET 'table.optimizer.reuse-sub-plan-enabled' = 'true';
@@ -205,7 +206,7 @@ CREATE TABLE sr_merchants (
 ) WITH (
     'connector' = 'starrocks',
     'jdbc-url' = 'jdbc:mysql://starrocks:9030',
-    'load-url' = 'starrocks:8080',
+    'load-url' = 'starrocks:8030',
     'username' = 'root',
     'password' = '',
     'database-name' = 'fintech_dwh',
@@ -228,7 +229,7 @@ CREATE TABLE sr_payments (
 ) WITH (
     'connector' = 'starrocks',
     'jdbc-url' = 'jdbc:mysql://starrocks:9030',
-    'load-url' = 'starrocks:8080',
+    'load-url' = 'starrocks:8030',
     'username' = 'root',
     'password' = '',
     'database-name' = 'fintech_dwh',
@@ -254,7 +255,7 @@ CREATE TABLE sr_gw_full (
 ) WITH (
     'connector' = 'starrocks',
     'jdbc-url' = 'jdbc:mysql://starrocks:9030',
-    'load-url' = 'starrocks:8080',
+    'load-url' = 'starrocks:8030',
     'username' = 'root',
     'password' = '',
     'database-name' = 'fintech_dwh',
@@ -279,7 +280,7 @@ CREATE TABLE sr_gw_partial (
 ) WITH (
     'connector' = 'starrocks',
     'jdbc-url' = 'jdbc:mysql://starrocks:9030',
-    'load-url' = 'starrocks:8080',
+    'load-url' = 'starrocks:8030',
     'username' = 'root',
     'password' = '',
     'database-name' = 'fintech_dwh',
@@ -305,7 +306,7 @@ CREATE TABLE sr_settlement_files (
 ) WITH (
     'connector' = 'starrocks',
     'jdbc-url' = 'jdbc:mysql://starrocks:9030',
-    'load-url' = 'starrocks:8080',
+    'load-url' = 'starrocks:8030',
     'username' = 'root',
     'password' = '',
     'database-name' = 'fintech_dwh',
@@ -332,7 +333,7 @@ CREATE TABLE sr_settlement_lines (
 ) WITH (
     'connector' = 'starrocks',
     'jdbc-url' = 'jdbc:mysql://starrocks:9030',
-    'load-url' = 'starrocks:8080',
+    'load-url' = 'starrocks:8030',
     'username' = 'root',
     'password' = '',
     'database-name' = 'fintech_dwh',
@@ -362,7 +363,7 @@ CREATE TABLE sr_settlements (
 ) WITH (
     'connector' = 'starrocks',
     'jdbc-url' = 'jdbc:mysql://starrocks:9030',
-    'load-url' = 'starrocks:8080',
+    'load-url' = 'starrocks:8030',
     'username' = 'root',
     'password' = '',
     'database-name' = 'fintech_dwh',
